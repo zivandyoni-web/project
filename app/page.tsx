@@ -1,49 +1,50 @@
-export default function Dashboard() {
-  return (
-    <div className="bg-zinc-50 px-4 py-8 dark:bg-zinc-950">
-      <div className="mx-auto max-w-7xl">
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Dashboard
-        </h1>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <h3 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-              Active Routes
-            </h3>
-            <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-              —
-            </p>
-            <p className="mt-1 text-xs text-zinc-400">Today</p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <h3 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-              Pending Deliveries
-            </h3>
-            <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-              —
-            </p>
-            <p className="mt-1 text-xs text-zinc-400">Awaiting completion</p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <h3 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-              Completed Today
-            </h3>
-            <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-              —
-            </p>
-            <p className="mt-1 text-xs text-zinc-400">Delivered</p>
-          </div>
-        </div>
-        <div className="mt-8 rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-50">
-            Recent Activity
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { ManagerDashboard } from './ManagerDashboard'
+import { DriverDashboard } from './DriverDashboard'
+
+export default async function DashboardPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('id, full_name, role, company_id')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile) {
+    return (
+      <div className="bg-zinc-50 px-4 py-8 dark:bg-zinc-950">
+        <div className="mx-auto max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-800 dark:bg-amber-900/20">
+          <h2 className="text-lg font-semibold text-amber-900 dark:text-amber-100">
+            Profile not found
           </h2>
-          <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-            No recent activity. Connect your data to see routes and deliveries
-            here.
+          <p className="mt-2 text-sm text-amber-800 dark:text-amber-200">
+            Your account is not yet set up in the system. Please contact your
+            administrator to get access.
           </p>
         </div>
       </div>
+    )
+  }
+
+  if (profile.role === 'manager') {
+    return <ManagerDashboard profile={profile} />
+  }
+
+  if (profile.role === 'driver') {
+    return <DriverDashboard profile={profile} />
+  }
+
+  return (
+    <div className="bg-zinc-50 px-4 py-8 dark:bg-zinc-950">
+      <div className="mx-auto max-w-2xl rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-zinc-600 dark:text-zinc-400">
+          Unknown role. Contact your administrator.
+        </p>
+      </div>
     </div>
-  );
+  )
 }
